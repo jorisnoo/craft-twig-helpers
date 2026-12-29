@@ -73,3 +73,31 @@ it('keeps the message carried by a hidden input across minification', function (
             ->and($document->querySelector('textarea')->textContent)->toBe($message);
     }
 })->with(['mixed output' => false, 'yield only' => true]);
+
+it('keeps links and checkbox attributes separated across empty lines', function (bool $yield) {
+    $template = <<<'TWIG'
+        {% minify %}
+        <p>
+            <a href="/a">Imprint</a>
+
+            <a href="/b">Privacy</a>
+        </p>
+        <input type=checkbox
+        {{ value }}
+        checked>
+        {% endminify %}
+        TWIG;
+    $twig = new Environment(new ArrayLoader(['main' => $template]), ['use_yield' => $yield]);
+    Craft::$app->getView()->setTwig($twig);
+    new TwigHelpers('twig-helpers');
+    Craft::$app->trigger(WebApplication::EVENT_INIT);
+    Craft::$app->getConfig()->getGeneral()->devMode = false;
+
+    $html = $twig->render('main', ['value' => '']);
+    $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+    $input = $document->querySelector('input');
+
+    expect(trim($document->querySelector('p')->textContent))->toBe("Imprint\nPrivacy")
+        ->and($input->getAttribute('type'))->toBe('checkbox')
+        ->and($input->hasAttribute('checked'))->toBeTrue();
+})->with(['mixed output' => false, 'yield only' => true]);

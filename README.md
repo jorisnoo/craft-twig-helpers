@@ -89,7 +89,9 @@ An empty field (`null`) produces an empty string. If PCRE cannot process the inp
 
 #### `{% minify %}`
 
-Minifies the wrapped HTML by stripping ordinary comments, trimming line indentation, and removing whitespace before block-level tags. It does not collapse runs of spaces within a line of text. Quoted attribute values and the contents of `<pre>` and `<textarea>` are preserved verbatim. `<script>` and `<style>` contents are protected from HTML rewriting; surrounding whitespace and legacy comment/CDATA wrappers in their bodies are normalized. If a regex fails, the original HTML is returned unchanged.
+Minifies the wrapped HTML by stripping ordinary comments, trimming line indentation, and removing whitespace before block-level tags. Blank lines between words, inline elements or attributes become one line break. Runs of spaces within a line of text stay intact.
+
+Quoted attribute values and the contents of `<pre>` and `<textarea>` are preserved verbatim. In `<script>` and `<style>` bodies, the minifier normalizes surrounding whitespace and legacy comment/CDATA wrappers but skips HTML rewriting. If a regex fails, the original HTML is returned unchanged.
 
 Minification is disabled when Craft's resolved `devMode` general config setting is `true`.
 

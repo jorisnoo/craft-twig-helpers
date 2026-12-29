@@ -91,8 +91,9 @@ class MinifyHtml
                 $this->html,
             ));
 
-            $html = str_replace("\r\n", "\n", trim($html));
-            $html = self::checked(preg_replace('/^\s+|\s+$/mu', '', $html));
+            // Match only at the start of a whitespace run to avoid rescanning long
+            // stretches of spaces. Keep one separator for inline text and attributes.
+            $html = self::checked(preg_replace('/(?<![ \t\f])[ \t\f]*[\r\n][ \t\f\r\n]*/', "\n", trim($html)));
             $html = self::checked(preg_replace(
                 '/\s+(<\/?(?:area|article|aside|base(?:font)?|blockquote|body'
                 .'|canvas|caption|center|col(?:group)?|dd|dir|div|dl|dt|fieldset|figcaption|figure|footer|form'
