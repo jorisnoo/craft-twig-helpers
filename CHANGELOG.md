@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.1.0] - 2026-12-29
+
+### Breaking
+
+- Requires PHP 8.4 or later. Sites on PHP 8.2 or 8.3 can stay on 1.0.x until they upgrade PHP.
+
+### Fixed
+
+- The minify tag leaves quoted attribute values unchanged, including line breaks, indentation and text that looks like markup.
+- Words, inline elements and attributes separated by blank lines keep a line break between them instead of running together.
+
 ## [1.0.3] - 2026-11-19
 
 ### Fixed
