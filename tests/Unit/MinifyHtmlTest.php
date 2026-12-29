@@ -47,3 +47,11 @@ it('preserves conditional comments and normalizes legacy script and style wrappe
     expect(MinifyHtml::minify($conditional.$script.$style))
         ->toBe($conditional."<script>const text = '<!-- example -->';</script><style>p { color: red }</style>");
 });
+
+it('protects quoted values from whitespace, tag and comment rewrites', function () {
+    $value = "  First > second\r\n\r\n  <!-- literal --> <div id=\"x\">  ";
+    $attributes = "value = '$value' title=\"a\n  b\"";
+
+    expect(MinifyHtml::minify("<button $attributes>Send</button><!-- remove -->"))
+        ->toBe("<button\n$attributes>Send</button>");
+});

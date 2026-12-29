@@ -19,6 +19,10 @@ use RuntimeException;
 
 class MinifyHtml
 {
+    private const QUOTED_VALUE = '"[^"]*"|\'[^\']*\'';
+
+    private const ATTRIBUTES = '(?:'.self::QUOTED_VALUE.'|[^>"\']++)*+';
+
     public function __construct(private readonly string $html) {}
 
     public static function minify(string $html): string
@@ -33,14 +37,30 @@ class MinifyHtml
             $prefix = '%'.bin2hex(random_bytes(16)).':';
         }
         $blocks = [];
+        $protect = static function (string $content) use (&$blocks, $prefix): string {
+            $key = $prefix.count($blocks).'%';
+            $blocks[$key] = $content;
+
+            return $key;
+        };
         $xhtml = str_contains($this->html, '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML');
 
         try {
-            // Match protected blocks and comments in document order, so text inside one
-            // cannot be interpreted as markup belonging to another.
+            // Match in document order so markup inside a quoted value, comment or
+            // protected block cannot be mistaken for the start of another one.
             $html = self::checked(preg_replace_callback(
-                '~<!--(?<comment>.*?)-->|<(?<tag>script|style|pre|textarea)(?=[\s>])(?<attrs>(?:"[^"]*"|\'[^\']*\'|[^>"\']++)*+)>(?<body>.*?)</\k<tag>\s*>~isu',
-                static function (array $match) use (&$blocks, $prefix, $xhtml): string {
+                '~<!--(?<comment>.*?)-->'
+                .'|<(?<tag>script|style|pre|textarea)(?=[\s>])(?<attrs>'.self::ATTRIBUTES.')>(?<body>.*?)</\k<tag>\s*>'
+                .'|(?<opening><[a-z][\w:.-]*+\s'.self::ATTRIBUTES.'>)~isu',
+                static function (array $match) use ($protect, $xhtml): string {
+                    if (isset($match['opening'])) {
+                        return self::checked(preg_replace_callback(
+                            '~'.self::QUOTED_VALUE.'~',
+                            static fn (array $value) => $protect($value[0]),
+                            $match['opening'],
+                        ));
+                    }
+
                     if (! isset($match['tag'])) {
                         $comment = $match['comment'];
 
@@ -66,10 +86,7 @@ class MinifyHtml
                         $content = '<'.$match['tag'].$match['attrs'].'>'.$body.'</'.$match['tag'].'>';
                     }
 
-                    $key = $prefix.count($blocks).'%';
-                    $blocks[$key] = $content;
-
-                    return $key;
+                    return $protect($content);
                 },
                 $this->html,
             ));
