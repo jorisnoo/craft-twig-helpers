@@ -47,3 +47,27 @@ it('preserves conditional comments and normalizes legacy script and style wrappe
     expect(MinifyHtml::minify($conditional.$script.$style))
         ->toBe($conditional."<script>const text = '<!-- example -->';</script><style>p { color: red }</style>");
 });
+
+it('protects quoted values from whitespace, tag and comment rewrites', function () {
+    $value = "  First > second\r\n\r\n  <!-- literal --> <div id=\"x\">  ";
+    $attributes = "value = '$value' title=\"a\n  b\"";
+
+    expect(MinifyHtml::minify("<button $attributes>Send</button><!-- remove -->"))
+        ->toBe("<button\n$attributes>Send</button>");
+});
+
+it('keeps one line break between words while trimming indentation', function (string $separator) {
+    $html = "<p>First line{$separator}Second line</p>";
+
+    expect(MinifyHtml::minify($html))->toBe("<p>First line\nSecond line</p>");
+})->with([
+    'single line break' => "\n",
+    'empty line' => "\n\n",
+    'Windows line endings' => "\r\n\r\n",
+    'mixed indentation' => " \n\t\n\n\t",
+    'removed comment' => "\n<!-- note -->\n",
+]);
+
+it('preserves non-breaking spaces beside blank lines', function () {
+    expect(MinifyHtml::minify("First\n\n\u{00a0}Second"))->toBe("First\n\u{00a0}Second");
+});
